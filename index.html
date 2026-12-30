@@ -1,0 +1,46 @@
+<!doctype html><html lang="fr" data-version="1.2"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' about: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="description" content="Suivi des blessures pour kiné du sport : KPI, timeline, saisie des tests et notices.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#081426"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bilan Pro"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Bilan Pro"><meta property="og:description" content="Suivi des blessures pour kiné du sport.">
+<title>Bilan Pro</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="polices.css">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{min-height:100vh;min-height:100dvh;display:flex;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));background:linear-gradient(160deg,#081426,#0c1f3d 55%,#081426) #081426;color:#f7f4ec;font:16px/1.5 Inter,system-ui,sans-serif}
+form{margin:auto;width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px}
+h1{font:600 40px/1.1 Oswald,sans-serif;text-align:center}p{color:#a9b8cd;text-align:center}
+label{font-size:14px;font-weight:600;color:#a9b8cd;display:flex;flex-direction:column;gap:6px}
+.l{display:flex;gap:8px}input{flex:1;min-width:0;font:16px Inter,system-ui,sans-serif;padding:13px;border-radius:10px;border:1px solid #2b4a78;background:#081426;color:#f7f4ec}
+input:focus-visible,button:focus-visible{outline:2px solid #e0c078;outline-offset:2px}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:48px;padding:0 16px;border-radius:10px;border:1px solid #c9a45c;background:#c9a45c;color:#081426;cursor:pointer}
+button[type=button]{background:none;color:#e0c078;font-size:14px}button:disabled{opacity:.6;cursor:default}
+#e{color:#ff9d8f;min-height:1.5em;font-size:14px;text-align:left}
+#i{border:1px solid #8a6a2c;border-radius:10px;padding:12px 14px;font-size:14px;text-align:left;color:#f7f4ec}#i b{color:#f0b34a;display:block}
+</style></head><body>
+<form id="f" hidden><h1>Bilan Pro</h1><p>Accès réservé au staff.</p>
+<p id="i" hidden><b>Sur iPhone et iPad, installe d’abord l’application</b>Touche Partager, puis « Sur l’écran d’accueil ». Ouvre-la par son icône et tape le code là-bas.</p>
+<label for="c">Code d’accès<span class="l"><input id="c" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="e"><button type="button" id="v" aria-pressed="false">Voir</button></span></label>
+<p id="e" role="alert"></p><button id="o">Ouvrir</button></form>
+<noscript><p>Active JavaScript pour ouvrir l’application.</p></noscript>
+<script>
+(()=>{const $=i=>document.getElementById(i),S=crypto.subtle;let bin=null;
+ // La clé dérivée (non exportable) est gardée sur l'appareil, jamais le code.
+ const db=(m,f)=>new Promise((ok,ko)=>{const r=indexedDB.open('bilan-pro-acces',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>ko(r.error);r.onsuccess=()=>{const t=r.result.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=t.onabort=()=>{r.result.close();ko(t.error)}}});
+ const lire=async()=>{if(!bin){const r=await fetch('contenu.bin');if(!r.ok)throw Object.assign(new Error('reseau'),{n:1});bin=new Uint8Array(await r.arrayBuffer())}return bin};
+ const clair=async(k,b)=>new TextDecoder().decode(await S.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28)));
+ const ouvrir=h=>{document.open();document.write(h);document.close()};
+ const ecran=()=>{const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);$('i').hidden=!ios||navigator.standalone===true;$('f').hidden=false;if(matchMedia('(pointer:fine)').matches)$('c').focus()};
+ $('v').onclick=()=>{const m=$('c').type==='password';$('c').type=m?'text':'password';$('v').textContent=m?'Cacher':'Voir';$('v').setAttribute('aria-pressed',m)};
+ $('f').onsubmit=async e=>{e.preventDefault();const c=$('c').value.normalize('NFKC').trim().toLowerCase();if(!c){$('e').textContent='Tape le code d’accès.';$('c').focus();return}
+  $('o').disabled=true;$('o').textContent='Vérification…';$('e').textContent='';
+  try{const b=await lire(),m=await S.importKey('raw',new TextEncoder().encode(c),'PBKDF2',false,['deriveKey']),k=await S.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:1000000},m,{name:'AES-GCM',length:256},false,['decrypt']);
+   const h=await clair(k,b);try{await db('readwrite',s=>s.put(k,'k'))}catch(x){}ouvrir(h);return}
+  catch(x){$('e').textContent=x&&x.name==='OperationError'?'Code incorrect. Vérifie aussi les signes à la fin.':'Chargement impossible. Vérifie ta connexion, puis réessaie.'}
+  $('o').disabled=false;$('o').textContent='Ouvrir';$('c').select()};
+ (async()=>{try{const k=await db('readonly',s=>s.get('k'));if(k){ouvrir(await clair(k,await lire()));return}}catch(x){}ecran()})();
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script></body></html>
